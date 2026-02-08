@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuickTimer - Rapid Efficiency</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --accent: #38bdf8;
+            --accent-hover: #0ea5e9;
+            --danger: #ef4444;
+            --success: #22c55e;
+            --focus-rain: #60a5fa;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            transition: background-color 0.5s ease;
+        }
+
+        body.focus-active {
+            background-color: #070b14;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            padding: 20px;
+            text-align: center;
+            z-index: 10;
+        }
+
+        /* Large Timer Display */
+        .timer-display {
+            font-size: 5rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .timer-display.active {
+            color: var(--accent);
+        }
+
+        .focus-active .timer-display.active {
+            color: var(--focus-rain);
+            text-shadow: 0 0 20px rgba(56, 189, 248, 0.2);
+        }
+
+        .input-hint {
+            color: var(--text-dim);
+            font-size: 0.875rem;
+            margin-bottom: 2rem;
+            height: 1.2rem;
+        }
+
+        /* Quick Presets Grid */
+        .presets {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 2rem;
+        }
+
+        .preset-btn {
+            background: var(--card-bg);
+            border: 1px solid #334155;
+            color: var(--text-main);
+            padding: 12px 5px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.1s;
+        }
+
+        .preset-btn:hover {
+            background: #334155;
+            border-color: var(--accent);
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 15px;
+        }
+
+        .main-btn {
+            flex: 2;
+            padding: 18px;
+            border-radius: 12px;
+            border: none;
+            font-size: 1.25rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+
+        .main-btn:active {
+            transform: scale(0.96);
+        }
+
+        .start-btn {
+            background-color: var(--accent);
+            color: #000;
+        }
+
+        .stop-btn {
+            background-color: var(--danger);
+            color: white;
+        }
+
+        .reset-btn {
+            flex: 1;
+            background: var(--card-bg);
+            color: var(--text-dim);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        /* Status Badges */
+        .status-area {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .badge {
+            font-size: 0.7rem;
+            padding: 4px 8px;
+            border-radius: 4px;
+            background: #334155;
+            color: var(--text-dim);
+            display: none;
+        }
+
+        .badge.active {
+            display: inline-block;
+            background: var(--focus-rain);
+            color: #000;
+            font-weight: bold;
+        }
+
+        /* Hidden helper for typing */
+        #hidden-input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--success);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            display: none;
+            animation: slideUp 0.3s ease-out;
+            z-index: 100;
+        }
+
+        .kb-guide {
+            margin-top: 30px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            border-top: 1px solid #334155;
+            padding-top: 15px;
+        }
+
+        .kb-item kbd {
+            background: #334155;
+            padding: 2px 5px;
+            border-radius: 3px;
+            color: var(--text-main);
+        }
+
+        @keyframes slideUp {
+            from { transform: translate(-50%, 50px); opacity: 0; }
+            to { transform: translate(-50%, 0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <input type="tel" id="hidden-input" maxlength="6">
+        
+        <div class="timer-display" id="display">00:00:00</div>
+        <div class="input-hint" id="hint">Type numbers to set time</div>
+
+        <div class="presets">
+            <button class="preset-btn" onclick="setPreset(1)">1m</button>
+            <button class="preset-btn" onclick="setPreset(5)">5m</button>
+            <button class="preset-btn" onclick="setPreset(10)">10m</button>
+            <button class="preset-btn" onclick="setPreset(25)">25m</button>
+        </div>
+
+        <div class="controls">
+            <button class="reset-btn" id="reset-btn">Reset <small>(Esc)</small></button>
+            <button class="main-btn start-btn" id="main-btn">Start <small>(Enter)</small></button>
+        </div>
+
+        <div class="status-area">
+            <span id="focus-badge" class="badge">FOCUS: RAIN</span>
+            <button class="notif-toggle" id="notif-btn" style="margin-top:0; text-decoration: none; font-size: 0.7rem; color: var(--text-dim); background: #334155; padding: 4px 8px; border-radius: 4px; border: none; cursor: pointer;">Enable Notifications (N)</button>
+        </div>
+
+        <div class="kb-guide">
+            <div class="kb-item"><kbd>Number Keys</kbd> Set Time</div>
+            <div class="kb-item"><kbd>Esc</kbd> Reset</div>
+            <div class="kb-item"><kbd>Enter</kbd> Start/Stop</div>
+            <div class="kb-item"><kbd>F</kbd> Focus Rain</div>
+            <div class="kb-item"><kbd>N</kbd> Notifications</div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">TIME'S UP!</div>
+
+    <script>
+        let timeLeft = 0; 
+        let timerInterval = null;
+        let isRunning = false;
+        let rawInput = ""; 
+        
+        // Focus Sound Logic
+        let audioCtx = null;
+        let rainSource = null;
+        let rainGainNode = null;
+        let isFocusMode = false;
+
+        const display = document.getElementById('display');
+        const hint = document.getElementById('hint');
+        const mainBtn = document.getElementById('main-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const hiddenInput = document.getElementById('hidden-input');
+        const toast = document.getElementById('toast');
+        const notifBtn = document.getElementById('notif-btn');
+        const focusBadge = document.getElementById('focus-badge');
+
+        window.addEventListener('load', () => {
+            hiddenInput.focus();
+            if (Notification.permission === 'granted') {
+                notifBtn.style.display = 'none';
+            }
+        });
+
+        document.body.addEventListener('click', () => {
+            hiddenInput.focus();
+        });
+
+        function requestNotif() {
+            Notification.requestPermission().then(permission => {
+                if (permission === 'granted') {
+                    notifBtn.style.display = 'none';
+                    new Notification("Notifications Enabled", { body: "You will be alerted when the timer finishes." });
+                }
+            });
+        }
+
+        notifBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            requestNotif();
+        });
+
+        // --- Rain Sound Generator ---
+        function toggleFocusMode() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            
+            if (isFocusMode) {
+                stopRain();
+            } else {
+                startRain();
+            }
+        }
+
+        function startRain() {
+            // Guard to prevent multiple layers if startRain is called while already running
+            if (isFocusMode && rainSource) return;
+
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            
+            const bufferSize = 2 * audioCtx.sampleRate;
+            const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+
+            let b0, b1, b2, b3, b4, b5, b6;
+            b0 = b1 = b2 = b3 = b4 = b5 = b6 = 0.0;
+            for (let i = 0; i < bufferSize; i++) {
+                const white = Math.random() * 2 - 1;
+                b0 = 0.99886 * b0 + white * 0.0555179;
+                b1 = 0.99332 * b1 + white * 0.0750759;
+                b2 = 0.96900 * b2 + white * 0.1538520;
+                b3 = 0.86650 * b3 + white * 0.3104856;
+                b4 = 0.55000 * b4 + white * 0.5329522;
+                b5 = -0.7616 * b5 - white * 0.0168980;
+                output[i] = b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362;
+                output[i] *= 0.11; 
+                b6 = white * 0.115926;
+            }
+
+            rainSource = audioCtx.createBufferSource();
+            rainSource.buffer = noiseBuffer;
+            rainSource.loop = true;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 1000;
+
+            rainGainNode = audioCtx.createGain();
+            rainGainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+            rainGainNode.gain.linearRampToValueAtTime(0.4, audioCtx.currentTime + 1.5); 
+
+            rainSource.connect(filter);
+            filter.connect(rainGainNode);
+            rainGainNode.connect(audioCtx.destination);
+
+            rainSource.start();
+            isFocusMode = true;
+            document.body.classList.add('focus-active');
+            focusBadge.classList.add('active');
+        }
+
+        function stopRain() {
+            if (rainSource && rainGainNode) {
+                const currentGain = rainGainNode;
+                const currentSource = rainSource;
+                
+                // Clear global references immediately to prevent toggle race conditions
+                rainSource = null;
+                rainGainNode = null;
+
+                currentGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 1);
+                setTimeout(() => {
+                    try {
+                        currentSource.stop();
+                        currentSource.disconnect();
+                        currentGain.disconnect();
+                    } catch (e) {
+                        // Source might already be stopped
+                    }
+                }, 1100);
+            }
+            isFocusMode = false;
+            document.body.classList.remove('focus-active');
+            focusBadge.classList.remove('active');
+        }
+
+        // --- Keyboard Handling ---
+        hiddenInput.addEventListener('input', (e) => {
+            if (isRunning) {
+                e.target.value = "";
+                return;
+            }
+            rawInput = e.target.value.replace(/\D/g, '');
+            e.target.value = rawInput;
+            updateDisplayFromInput();
+        });
+
+        hiddenInput.addEventListener('keydown', (e) => {
+            const key = e.key.toLowerCase();
+            
+            if (key === 'enter') {
+                if (timeLeft > 0) toggleTimer();
+                e.preventDefault();
+            } else if (key === 'escape') {
+                resetTimer();
+                e.preventDefault();
+            } else if (key === 'n') {
+                requestNotif();
+                e.preventDefault();
+            } else if (key === 'f') {
+                toggleFocusMode();
+                e.preventDefault();
+            }
+        });
+
+        function updateDisplayFromInput() {
+            let padded = rawInput.padStart(6, '0');
+            let hh = parseInt(padded.substring(0, 2));
+            let mm = parseInt(padded.substring(2, 4));
+            let ss = parseInt(padded.substring(4, 6));
+            
+            timeLeft = (hh * 3600) + (mm * 60) + ss;
+            formatDisplay(hh, mm, ss);
+            
+            hint.innerText = rawInput.length > 0 ? "Press Enter to Start" : "Type numbers to set time";
+        }
+
+        function formatDisplay(h, m, s) {
+            display.innerText = 
+                `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+        function updateTimerUI() {
+            if (timeLeft <= 0) {
+                stopTimer();
+                finishEffect();
+                return;
+            }
+            let h = Math.floor(timeLeft / 3600);
+            let m = Math.floor((timeLeft % 3600) / 60);
+            let s = timeLeft % 60;
+            formatDisplay(h, m, s);
+        }
+
+        function toggleTimer() {
+            if (isRunning) stopTimer(); else if (timeLeft > 0) startTimer();
+        }
+
+        function startTimer() {
+            isRunning = true;
+            mainBtn.innerHTML = `Stop <small>(Enter)</small>`;
+            mainBtn.classList.replace('start-btn', 'stop-btn');
+            display.classList.add('active');
+            hint.innerText = "Running...";
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerUI();
+            }, 1000);
+        }
+
+        function stopTimer() {
+            isRunning = false;
+            clearInterval(timerInterval);
+            mainBtn.innerHTML = `Start <small>(Enter)</small>`;
+            mainBtn.classList.replace('stop-btn', 'start-btn');
+            display.classList.remove('active');
+            hint.innerText = "Paused";
+        }
+
+        function resetTimer() {
+            stopTimer();
+            timeLeft = 0;
+            rawInput = "";
+            hiddenInput.value = "";
+            formatDisplay(0, 0, 0);
+            hint.innerText = "Type numbers to set time";
+            hiddenInput.focus();
+        }
+
+        function setPreset(mins) {
+            resetTimer();
+            timeLeft = mins * 60;
+            let h = Math.floor(timeLeft / 3600);
+            let m = Math.floor((timeLeft % 3600) / 60);
+            let s = timeLeft % 60;
+            formatDisplay(h, m, s);
+            startTimer();
+        }
+
+        function sendNotification() {
+            if (Notification.permission === 'granted') {
+                new Notification("QuickTimer", {
+                    body: "Time's Up!",
+                    icon: "https://cdn-icons-png.flaticon.com/512/2972/2972531.png"
+                });
+            }
+        }
+
+        function finishEffect() {
+            toast.style.display = 'block';
+            sendNotification();
+            
+            const beepCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = beepCtx.createOscillator();
+            const gain = beepCtx.createGain();
+            osc.connect(gain);
+            gain.connect(beepCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.value = 880;
+            osc.start();
+            gain.gain.exponentialRampToValueAtTime(0.00001, beepCtx.currentTime + 1);
+            
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 5000);
+        }
+
+        mainBtn.addEventListener('click', toggleTimer);
+        resetBtn.addEventListener('click', resetTimer);
+
+    </script>
+</body>
+</html>
